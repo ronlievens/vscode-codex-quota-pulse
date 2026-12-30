@@ -1,76 +1,78 @@
 # Codex Quota Pulse
 
-Track your remaining Codex CLI quota in the VS Code status bar. Hover to see how much you’ve used and when each limit resets.
+See how much Codex CLI quota remains in the VS Code status bar. Hover to check usage and local reset times.
 
 ![Codex Quota Pulse Popover](images/screenshots/tooltip-popover.png)
 
 ## 1. Prerequisites and setup
 
-1. Use desktop VS Code 1.100.0 or later. Install the Codex CLI on the machine running the VS Code UI. With npm, run `npm install -g @openai/codex`.
-2. Run `codex login`, complete sign-in, then check `codex login status`. The CLI must support the app server and return both quota windows.
-3. Make sure VS Code can find `codex` on PATH, or set `codexQuotaPulse.codexExecutablePath` to the absolute path of the executable after installation.
-4. Search Extensions for `ronlievens.codex-quota-pulse` and select **Install** if listed, or run the following from the folder containing the VSIX.
+1. Open a trusted workspace in desktop VS Code 1.100.0 or later. The extension runs locally, including when you edit a remote project.
+2. Install Codex CLI locally. With npm, run `npm install -g @openai/codex`. Make sure VS Code can find `codex` on your `PATH`, or set the absolute executable path in section 4.
+3. Run `codex login`, complete sign-in and check `codex login status`. The extension uses the CLI session. It checks file metadata for `~/.codex/auth.json` (or `auth.json` under `CODEX_HOME`) to detect account changes. You do not need to create the file or paste credentials into VS Code.
+4. In Extensions, search for `ronlievens.codex-quota-pulse` and select **Install** if available. To install a local VSIX, run this from its directory.
 
    ```sh
-   code --install-extension codex-quota-pulse-1.0.0.vsix
+   code --install-extension codex-quota-pulse-1.0.1.vsix
    ```
 
-The extension starts automatically after VS Code startup.
+## 2. Read the status bar
 
-## 2. Understanding the status bar
+Look for the Codex logo on the right. Percentages show **remaining** quota. A countdown shows hours and minutes until reset, rounded up to the next whole minute.
 
-![Codex Quota Pulse status bar](images/screenshots/status-bar.png)
-
-Look on the right. The logo appears as `$(codex-logo)` in the examples below. Percentages show **remaining** quota.
-
-| State | Example | Meaning |
+| State | Status bar | Meaning |
 | --- | --- | --- |
-| Both limits above zero | `$(codex-logo) 5h 40% - 7d 91%` | 40% left for five hours and 91% left for seven days |
-| Five-hour quota empty, weekly quota available | `$(codex-logo) 5h 02:14 - 7d 91%` | Warning background. The short window resets in 2 hours and 14 minutes. |
-| Weekly quota empty | `$(codex-logo) 7d 46:30` | Error background. The weekly countdown takes priority and hides the short window. |
+| Both windows available | ![5h 40% - 7d 91%](images/screenshots/status-bar.png) | 40% remains for five hours and 91% for the week. |
+| Five-hour quota exhausted | ![5h 02:14 - 7d 91%](images/screenshots/status-bar-5h-expired.png) | The short window resets in 2 hours 14 minutes. Weekly quota is still 91%. |
+| Weekly quota exhausted | ![7d 46:30](images/screenshots/status-bar-7d-expired.png) | The weekly reset is 46 hours 30 minutes away. The status bar hides the short window. |
 
-Countdowns use total hours and minutes (`hh:mm`), rounded up to the next minute. An empty window without a reset time shows `0%`.
+If a reset time is missing, an exhausted window shows `0%`. Refresh runs silently every 5 seconds by default, without a spinner. Polling pauses when the window loses focus and resumes with an immediate read when you return.
 
-Quota refreshes silently every 5 seconds by default, without a spinner. The extension also redraws every 30 seconds and requests fresh data at a known reset for an empty window.
+## 3. Check usage in the popover
 
-## 3. Using the quota popover
+Hover over or click the status item to open the native VS Code hover without opening an editor tab.
 
-Hover over the item or click it to request VS Code’s hover. Neither action opens an editor tab.
+- The heading shows the reported plan, such as **Codex Plus**, **Codex Pro** or **Codex Free**. It falls back to **Codex**.
+- **5-Hour Limit** and **7-Day Limit** show **used** quota. For example, 40% remaining means 60% used. Each of the 20 text blocks represents about 5 percentage points.
+- Each bar has a local reset date and time or **Reset time unavailable**. The countdown appears in the status bar.
+- For the settings gear, run **Codex Quota Pulse: Show Details** in the Command Palette and choose **Open Extension Settings**.
 
-- **Plan** shows the reported plan, such as Codex Plus, Codex Pro or Codex Free. If no plan is known, the heading reads **Codex**.
-- **Sliders** in the upper right open the extension settings.
-- **5-Hour Limit** and **7-Day Limit** show the percentage **used**. Each blue bar is 4 pixels high. With 40% remaining, the bar is 60% full.
-- **Resets** shows the local date and time for each window, or **Reset time unavailable**.
+| Five-hour quota exhausted | Weekly quota exhausted |
+| --- | --- |
+| ![Short window at 100% used](images/screenshots/tooltip-popover-5h-expired.png) | ![Weekly window at 100% used](images/screenshots/tooltip-popover-7d-expired.png) |
 
-## 4. Configuration reference
+The hover always shows both reported windows when data is available. The weekly limit can reach 100% while the short window still has capacity.
 
-Run **Codex Quota Pulse: Open Extension Settings** from the Command Palette.
+## 4. Configure the extension
+
+Run **Codex Quota Pulse: Open Extension Settings**.
 
 | Setting | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `codexQuotaPulse.codexExecutablePath` | string | `""` | Absolute path to the Codex binary. Leave blank for automatic discovery. Machine-specific. |
-| `codexQuotaPulse.refreshIntervalSeconds` | number | `5` | Auto-refresh interval in seconds for Codex quota status bar. Minimum 1 second. |
-| `codexQuotaPulse.timeFormat` | string (`24h`, `12h`) | `"24h"` | Time format used for quota reset timestamps in the tooltip (24h or 12h). |
-
-The extension makes zero outbound HTTP requests or other external network calls. It reads the plan, usage and reset times only from the local Codex CLI over stdio. The CLI may contact OpenAI to retrieve current limits.
+| `codexQuotaPulse.codexExecutablePath` | `string` | `""` | Absolute path to the Codex binary. Leave blank for automatic discovery. Set in User Settings on this machine. |
+| `codexQuotaPulse.refreshIntervalSeconds` | `number` | `5` | Auto-refresh interval in seconds for Codex quota status bar. Minimum 1 second. |
+| `codexQuotaPulse.timeFormat` | `string` | `"24h"` | Time format used for quota reset timestamps in the tooltip (24h or 12h). Choose `24h` or `12h`. Countdowns stay in hours and minutes. |
 
 ## 5. Commands and troubleshooting
 
-Open the Command Palette and type **Codex Quota Pulse**.
+Search for **Codex Quota Pulse** in the Command Palette.
 
 | Command | ID | Action |
 | --- | --- | --- |
-| Show Details | `codexQuotaPulse.showDetails` | Open the action menu with percentages used and reset times. |
-| Refresh Now | `codexQuotaPulse.refresh` | Request an immediate quota read. |
+| Show Details | `codexQuotaPulse.showDetails` | Show both readings when available and choose an action. |
+| Refresh Now | `codexQuotaPulse.refresh` | Request a reading without waiting for the next poll. |
 | Open Extension Settings | `codexQuotaPulse.openSettings` | Filter Settings to this extension. |
-| Show Diagnostic Logs | `codexQuotaPulse.showLogs` | Show the Codex Quota Pulse output channel. |
+| Show Diagnostic Logs | `codexQuotaPulse.showLogs` | Open the Codex Quota Pulse output channel. |
 
-- **Unavailable** or a persistent **…** — Open **Show Diagnostic Logs**. If the executable is missing, use `command -v codex` on macOS/Linux or `where.exe codex` on Windows and set the absolute executable path.
-- **Quota read failed** — Check `codex login status` and `codex app-server --help`. Confirm that the CLI supports stdio and both limits, then run **Refresh Now**. A failed refresh keeps previous values and adds a warning to the hover.
+An ellipsis indicates loading. **Unavailable** means there is no reading to show. If a refresh fails after a successful read, the hover warns that the displayed values are from the last successful read.
 
-## 6. Building from source
+1. Check workspace trust and run **Show Diagnostic Logs**.
+2. If the executable is missing, locate it with `command -v codex` on macOS/Linux or `where.exe codex` on Windows. Set `codexQuotaPulse.codexExecutablePath` to an absolute path without arguments. The extension checks file and directory permissions before launch.
+3. For a failed read, verify `codex login status` and use a CLI that supports `codex app-server --listen stdio://` and returns both quota windows. If your network requires a proxy, check the CLI environment inherited from VS Code. There is no extension proxy setting.
+4. Run **Refresh Now** and check the hover again.
 
-From the repository root with Node.js and npm installed, run
+## 6. Build from source
+
+From the repository root with Node.js 22 or later and npm installed, run
 
 ```sh
 npm ci
@@ -78,4 +80,4 @@ npm run vscode:prepublish
 npx @vscode/vsce package
 ```
 
-The prepublish step generates the icon font, checks TypeScript and bundles the extension. The repository’s packaging shortcut is `npm run package`, which passes `--no-dependencies` to VSCE.
+Install the resulting VSIX using the command in section 1.

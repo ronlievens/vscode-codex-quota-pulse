@@ -1,10 +1,9 @@
 {
   "name": "codex-quota-pulse",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/vscode": "~1.100.0",
-    "@vscode/codicons": "^0.0.36",
     "@vscode/vsce": "^4.1.2-15",
     "esbuild": "^0.28.2",
     "prettier": "^3.10.3",
@@ -12,6 +11,12 @@
     "svgicons2svgfont": "^16.0.0",
     "ttf2woff": "^3.0.0",
     "typescript": "^5.9.3"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Quota refresh launches the local Codex CLI and requires a trusted workspace."
+    }
   },
   "displayName": "Codex Quota Pulse",
   "icon": "images/icon.png",
@@ -89,10 +94,12 @@
     ]
   },
   "scripts": {
+    "audit:security": "npm audit --include=dev --audit-level=high",
+    "package:list": "vsce ls --no-dependencies",
     "font": "node scripts/font.mjs",
     "check": "tsc",
     "compile": "npm run font && npm run check && node esbuild.mjs",
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "npm run compile && node scripts/check-package.mjs",
     "package": "vsce package --no-dependencies",
     "test": "node --experimental-strip-types --test test/*.mjs"
   },

@@ -6,5 +6,6 @@ await build({
     platform: "node",
     target: "node20",
     outfile: "dist/extension.js",
+    charset: "utf8",
     minify: true,
 });
