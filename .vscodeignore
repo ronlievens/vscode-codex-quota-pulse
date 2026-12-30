@@ -1,0 +1,14 @@
+node_modules/**
+src/**
+test/**
+scripts/**
+*.mjs
+tsconfig.json
+.git/**
+*.vsix
+
+!media/codex-icons.woff
+
+dist/codicon.*
+dist/CODICONS-LICENSE.txt
+images/screenshots/**

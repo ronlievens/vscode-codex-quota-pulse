@@ -1,0 +1,108 @@
+{
+  "name": "codex-quota-pulse",
+  "version": "1.0.0",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "~1.100.0",
+    "@vscode/codicons": "^0.0.36",
+    "@vscode/vsce": "^4.1.2-15",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.3",
+    "svg2ttf": "^6.1.0",
+    "svgicons2svgfont": "^16.0.0",
+    "ttf2woff": "^3.0.0",
+    "typescript": "^5.9.3"
+  },
+  "displayName": "Codex Quota Pulse",
+  "icon": "images/icon.png",
+  "publisher": "ronlievens",
+  "description": "Track Codex CLI quota and refill times in your status bar.",
+  "license": "MIT",
+  "repository": "https://github.com/ronlievens/vscode-codex-quota-pulse",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "categories": [
+    "Other"
+  ],
+  "contributes": {
+    "icons": {
+      "codex-logo": {
+        "description": "Codex Logo",
+        "default": {
+          "fontPath": "./media/codex-icons.woff",
+          "fontCharacter": "\\e001"
+        }
+      }
+    },
+    "configuration": {
+      "title": "Codex Quota Pulse",
+      "properties": {
+        "codexQuotaPulse.codexExecutablePath": {
+          "type": "string",
+          "default": "",
+          "description": "Absolute path to the Codex binary. Leave blank for automatic discovery.",
+          "scope": "machine"
+        },
+        "codexQuotaPulse.refreshIntervalSeconds": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "description": "Auto-refresh interval in seconds for Codex quota status bar."
+        },
+        "codexQuotaPulse.timeFormat": {
+          "type": "string",
+          "enum": ["24h", "12h"],
+          "default": "24h",
+          "description": "Time format used for quota reset timestamps in the tooltip (24h or 12h)."
+        }
+      }
+    },
+    "commands": [
+      {
+        "category": "Codex Quota Pulse",
+        "title": "Show Details",
+        "command": "codexQuotaPulse.showDetails"
+      },
+      {
+        "category": "Codex Quota Pulse",
+        "title": "Refresh Now",
+        "command": "codexQuotaPulse.refresh"
+      },
+      {
+        "category": "Codex Quota Pulse",
+        "title": "Open Extension Settings",
+        "command": "codexQuotaPulse.openSettings"
+      },
+      {
+        "category": "Codex Quota Pulse",
+        "title": "Show Diagnostic Logs",
+        "command": "codexQuotaPulse.showLogs"
+      }
+    ]
+  },
+  "scripts": {
+    "font": "node scripts/font.mjs",
+    "check": "tsc",
+    "compile": "npm run font && npm run check && node esbuild.mjs",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package --no-dependencies",
+    "test": "node --experimental-strip-types --test test/*.mjs"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "@vscode/vsce-sign@2.1.1": true
+  },
+  "overrides": {
+    "glob": "^15.0.20",
+    "encoding-sniffer": "^1.0.2",
+    "minimatch": "^11.0.31"
+  }
+}
