@@ -1,16 +1,23 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Count down the days until the weekly reset in the status bar. For example, 46 hours 30 minutes remaining now shows as `2d 46:30` when weekly quota is exhausted.
+- Separate the five-hour and weekly sections in the hover with a horizontal rule.
+
 ## [1.0.1] - 2026-12-30
 
 ### Added
 
-- Detect changes to Codex sign-in metadata and clear the previous account’s readings.
-- Check the VSIX file list during prepublish.
+- Clear cached quota and reconnect when the CLI sign-in file changes.
+- Check the seven expected package files before publishing.
 
 ### Changed
 
 - Replaced SVG hover graphics with native Markdown and 20-segment text bars. The settings gear is available through Show Details.
-- Reuse the CLI session across reads. Pause polling when VS Code loses focus, close idle sessions after five minutes and refresh on return.
+- Reuse one app-server connection across quota reads. Pause polling when VS Code loses focus, close idle sessions after five minutes and refresh on return.
 - Cache unchanged hover content and run the 30-second display timer only while needed.
 
 ### Security
@@ -29,5 +36,6 @@
 - Provide Show Details, Refresh Now, Open Extension Settings and Show Diagnostic Logs.
 - Support automatic CLI discovery, an absolute executable override, a configurable five-second polling default and 24-hour or 12-hour reset times.
 
-[1.0.1]: https://github.com/ronlievens/vscode-codex-quota-pulse/compare/v1.0.0...0111e92
+[Unreleased]: https://github.com/ronlievens/vscode-codex-quota-pulse/compare/v1.0.1...feature/next
+[1.0.1]: https://github.com/ronlievens/vscode-codex-quota-pulse/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/ronlievens/vscode-codex-quota-pulse/releases/tag/v1.0.0

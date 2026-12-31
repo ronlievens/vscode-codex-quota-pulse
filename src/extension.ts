@@ -56,7 +56,7 @@ export function activate(context: vscode.ExtensionContext) {
         const previousMenu = cached;
         const { tooltip } = menu();
         // Only countdowns change independently of the visible quota data.
-        if (sameValues && previousMenu === cached && quota?.short.remaining && quota.week.remaining) return;
+        if (sameValues && previousMenu === cached && quota?.short.remaining && quota.week.remaining && !quota.week.reset) return;
         const view = quota ? status(quota) : failed ? unavailableView : loadingView;
         if (bar.text !== view.text) bar.text = view.text;
         if (bar.backgroundColor?.id !== view.background) {
@@ -213,7 +213,7 @@ export function activate(context: vscode.ExtensionContext) {
     function presentationChanged() {
         return previous !== quota || previousFailure !== failed ||
             (!!quota && ((!quota.short.remaining && !!quota.short.reset) ||
-                (!quota.week.remaining && !!quota.week.reset) ||
+                !!quota.week.reset ||
                 shortOffset !== offsetAt(quota.short.reset) ||
                 weekOffset !== offsetAt(quota.week.reset)));
     }

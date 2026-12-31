@@ -10,27 +10,38 @@ const rateLimits = {
     primary: { usedPercent: 60, resetsAt: 8040 },
     secondary: { usedPercent: 9, resetsAt: 167400 },
 };
+test("weekly day boundaries and fallback", () => {
+    const q = parseQuota({ rateLimits });
+    q.week.reset = 86_400_001;
+    assert.match(status(q, 0).text, /2d 91%$/);
+    assert.match(status(q, 1).text, /1d 91%$/);
+    assert.match(status(q, 86_400_002).text, /0d 91%$/);
+    for (const reset of [undefined, NaN, Infinity, -1]) {
+        q.week.reset = reset;
+        assert.match(status(q, 0).text, /7d 91%$/);
+    }
+});
 test("remaining, warning, weekly priority, expired reset", () => {
     const q = parseQuota({ rateLimits });
     assert.deepEqual(status(q, 0), {
-        text: "$(codex-logo) 5h 40% - 7d 91%",
+        text: "$(codex-logo) 5h 40% - 2d 91%",
         background: undefined,
     });
     q.short.remaining = 0;
     assert.deepEqual(status(q, 1), {
-        text: "$(codex-logo) 5h 02:14 - 7d 91%",
+        text: "$(codex-logo) 5h 02:14 - 2d 91%",
         background: "statusBarItem.warningBackground",
     });
     assert.equal(status(q, 1), status(q, 59999));
-    assert.equal(status(q, 60000).text, "$(codex-logo) 5h 02:13 - 7d 91%");
+    assert.equal(status(q, 60000).text, "$(codex-logo) 5h 02:13 - 2d 91%");
     q.week.remaining = 80;
-    assert.equal(status(q, 60000).text, "$(codex-logo) 5h 02:13 - 7d 80%");
+    assert.equal(status(q, 60000).text, "$(codex-logo) 5h 02:13 - 2d 80%");
     q.week.remaining = 0;
     assert.deepEqual(status(q, 0), {
-        text: "$(codex-logo) 7d 46:30",
+        text: "$(codex-logo) 2d 46:30",
         background: "statusBarItem.errorBackground",
     });
-    assert.equal(status(q, 167400000).text, "$(codex-logo) 7d 00:00");
+    assert.equal(status(q, 167400000).text, "$(codex-logo) 0d 00:00");
     assert.throws(() =>
         parseQuota({ rateLimits: { primary: { usedPercent: 101 } } }),
     );

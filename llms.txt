@@ -1,6 +1,6 @@
 # Codex Quota Pulse
 
-> Local VS Code UI extension for trusted workspaces. A reusable Codex CLI session supplies two quota windows for a status item, Markdown hover and Quick Pick.
+> Codex Quota Pulse runs in the local VS Code UI host for trusted workspaces. It reads two limits from a persistent CLI process and presents remaining quota in the status bar and usage in a Markdown hover and Quick Pick.
 
 ## Architecture & Data Flow
 
@@ -8,14 +8,14 @@
 - [Service](src/quotaService.ts) checks executable ownership, permissions and launch targets. It runs `codex app-server --listen stdio://` without a shell in the home directory with a filtered environment.
 - JSON-RPC flows from `initialize` to `initialized` to `account/rateLimits/read`. Reads time out after 20 seconds. The parser prefers `rateLimitsByLimitId.codex` over `rateLimits`. Both primary and secondary need finite `usedPercent` in [0, 100]. Remaining equals 100 minus usage. Valid `resetsAt` seconds become milliseconds.
 - Authentication changes are detected via metadata on `$CODEX_HOME/auth.json` or `~/.codex/auth.json`. The extension never reads credential contents. Revision changes invalidate cached quota and the session. Ordinary refresh errors preserve the last reading with a warning.
-- [Status](src/statusBar.ts) prioritizes weekly exhaustion, then short exhaustion. Missing resets yield `0%`. A 30-second UI timer checks countdowns and local offsets independently of polling. A focused window requests a fresh reading at the next exhausted window reset.
-- [Hover](src/quotaMenu.ts) appends a validated plan as escaped text to a theme-icon-enabled `MarkdownString`. Code blocks use 20 rounded segments of █ and ░. Usage is rounded to two decimal places. The settings gear belongs to the Quick Pick.
+- [Status](src/statusBar.ts) prioritizes weekly exhaustion, then short exhaustion. The weekly prefix is ceil(max(0, reset − now) / 86400000) days, defaulting to 7d without a valid reset. Exhausted windows use ceiling minutes in hh:mm format or 0% without a reset. Warning and error backgrounds distinguish short and weekly exhaustion. A 30-second UI timer checks countdowns and local offsets independently of polling. A focused window requests a fresh reading at the next exhausted window reset.
+- [Hover](src/quotaMenu.ts) appends a validated plan as escaped text to a theme-icon-enabled `MarkdownString`. A horizontal rule separates the two limits. Native code blocks use 20 rounded segments of █ and ░. Usage is rounded to two decimal places. The settings gear belongs to the Quick Pick.
 
 ## Repository Map
 
 - [src/extension.ts](src/extension.ts) — Activation, commands, status item, focus handling, timers, rendering cache and output channel.
 - [src/quotaService.ts](src/quotaService.ts) — CLI discovery, launch checks, auth revision tracking, stdio session and quota parsing.
-- [src/statusBar.ts](src/statusBar.ts) — Remaining percentages, countdown formatting and theme background selection.
+- [src/statusBar.ts](src/statusBar.ts) — Remaining percentages, days until weekly reset, countdown formatting and theme background selection.
 - [src/quotaMenu.ts](src/quotaMenu.ts) — Plan title, local reset labels, usage bars, hover Markdown and action picker.
 - [scripts/font.mjs](scripts/font.mjs) — Convert the SVG glyph to a WOFF via SVG font and TTF.
 - [scripts/check-package.mjs](scripts/check-package.mjs) — Assert the exact seven-file vsce input list.
@@ -27,25 +27,25 @@
 - [images/screenshots/tooltip-popover.png](images/screenshots/tooltip-popover.png) — Usage hover with both windows available.
 - [images/screenshots/status-bar-5h-expired.png](images/screenshots/status-bar-5h-expired.png) — Status bar with five-hour quota exhausted.
 - [images/screenshots/tooltip-popover-5h-expired.png](images/screenshots/tooltip-popover-5h-expired.png) — Usage hover with five-hour quota exhausted.
-- [images/screenshots/status-bar-7d-expired.png](images/screenshots/status-bar-7d-expired.png) — Status bar with weekly quota exhausted.
+- [images/screenshots/status-bar-7d-expired.png](images/screenshots/status-bar-7d-expired.png) — Weekly exhaustion with 2d and a 46:30 countdown.
 - [images/screenshots/tooltip-popover-7d-expired.png](images/screenshots/tooltip-popover-7d-expired.png) — Usage hover with weekly quota exhausted.
 
 ## Configuration & Commands
 
-[Manifest](package.json) for `ronlievens.codex-quota-pulse` 1.0.1 targets VS Code `^1.100.0`.
+[Manifest](package.json) for `ronlievens.codex-quota-pulse` 1.0.2 targets VS Code `^1.100.0`.
 
 | Setting | Type | Default | Effect |
 | --- | --- | --- | --- |
-| `codexQuotaPulse.codexExecutablePath` | `string` | `""` | Absolute path to the Codex binary. Leave blank for automatic discovery. Set in User Settings on this machine. |
-| `codexQuotaPulse.refreshIntervalSeconds` | `number` | `5` | Auto-refresh interval in seconds for Codex quota status bar. Minimum 1 second. |
-| `codexQuotaPulse.timeFormat` | `string` | `"24h"` | Time format used for quota reset timestamps in the tooltip (24h or 12h). Choose `24h` or `12h`. Countdowns stay in hours and minutes. |
+| `codexQuotaPulse.codexExecutablePath` | `string` | `""` | Set an absolute CLI path in User Settings on this machine. Leave blank for automatic discovery. |
+| `codexQuotaPulse.refreshIntervalSeconds` | `number` | `5` | Seconds between automatic reads while focused. Minimum 1 second. |
+| `codexQuotaPulse.timeFormat` | `string` | `"24h"` | Use `24h` or `12h` for local reset times. Countdowns always show hours and minutes. |
 
 | Command | ID | Action |
 | --- | --- | --- |
-| Show Details | `codexQuotaPulse.showDetails` | Show both readings when available and choose an action. |
-| Refresh Now | `codexQuotaPulse.refresh` | Request a reading without waiting for the next poll. |
-| Open Extension Settings | `codexQuotaPulse.openSettings` | Filter Settings to this extension. |
-| Show Diagnostic Logs | `codexQuotaPulse.showLogs` | Open the Codex Quota Pulse output channel. |
+| Show Details | `codexQuotaPulse.showDetails` | Open a Quick Pick with available readings and the three actions below. |
+| Refresh Now | `codexQuotaPulse.refresh` | Request a new reading immediately if no read is in progress. |
+| Open Extension Settings | `codexQuotaPulse.openSettings` | Show only this extension’s settings. |
+| Show Diagnostic Logs | `codexQuotaPulse.showLogs` | Open the Codex Quota Pulse log in Output. |
 
 Internal status click handler `codexQuotaPulse.showTooltip` invokes `workbench.action.showHover`. Only the four commands above are contributed to the palette.
 
@@ -54,4 +54,4 @@ Internal status click handler `codexQuotaPulse.showTooltip` invokes `workbench.a
 - [Manifest scripts](package.json) start with `npm ci`. Run `npm run vscode:prepublish` to execute `npm run compile` then `node scripts/check-package.mjs`.
 - [Compile](esbuild.mjs) runs `npm run font && npm run check && node esbuild.mjs`. The first two invoke `node scripts/font.mjs` and `tsc`. esbuild bundles for Node 20, externalizes `vscode` and minifies into `dist/extension.js`.
 - [Packaging](.vscodeignore) starts with `**/*`. Keep `!media/codex-icons.woff` alongside the exceptions for `CHANGELOG.md`, `LICENSE`, `README.md`, `package.json`, `dist/extension.js` and `images/icon.png`. Screenshots stay in the repository.
-- [Package check](scripts/check-package.mjs) validates the allowlist. Inspect with `npm run package:list` (`vsce ls --no-dependencies`). Run `npm run package` (`vsce package --no-dependencies`) to create the VSIX.
+- [Package check](scripts/check-package.mjs) validates the allowlist. Screenshots and llms.txt are excluded by default. Inspect with `npm run package:list` (`vsce ls --no-dependencies`). Run `npm run package` (`vsce package --no-dependencies`) to create the VSIX.

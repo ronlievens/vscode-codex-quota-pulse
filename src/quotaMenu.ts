@@ -58,6 +58,7 @@ export function quotaMenu(
     }
     if (quota) {
         addLimit("short", "5-Hour Limit", quota.short);
+        tooltip.appendMarkdown("---\n\n");
         addLimit("week", "7-Day Limit", quota.week);
     }
     const message = failed

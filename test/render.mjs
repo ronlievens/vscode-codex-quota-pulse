@@ -83,6 +83,7 @@ test("stable polls reuse the tooltip and reset timer, auth changes clear both", 
     const tooltip = bar.tooltip;
     assert.equal(offsetReads, 1);
     assert.match(tooltip.value, /Codex Plus/);
+    assert.match(tooltip.value, /5-Hour Limit[\s\S]*\n\n---\n\n\*\*7-Day Limit/);
     await refresh();
     assert.equal(menus, 2);
     assert.equal(bar.tooltip, tooltip);
